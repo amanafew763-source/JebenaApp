@@ -791,3 +791,27 @@ Object.assign(window.JEBENA_I18N.de, {
   'st.openChat':'Chat mit {name}', 'st.viaChat':'über den Chat',
   'st.arrangeChat':'Vereinbart die Übergabe vor dem Flug im Chat mit {name}.'
 });
+
+// ---------- 13 Dec 2026: Messages inbox, chat before accepting ----------
+Object.assign(window.JEBENA_I18N.en, {
+  'nav.messages':'Messages', 'ib.navAria':'Messages ({n} unread)', 'ib.unread':'{n} unread',
+  'ib.none':'No chats yet', 'ib.noneSub':'A chat starts when you pick a traveler for your item, or when a sender picks you for your trip.',
+  'ib.you':'You:', 'ib.photo':'📷 Photo', 'ib.noMsgs':'No messages yet', 'ib.askFirst':'New request: ask questions before you decide',
+  'chat.back':'← Messages', 'mt.decideNote':'You can chat with {name} before you decide.',
+  'chat.decideNote':'{name} asked you to carry {what}. Ask anything you need to know, then accept or decline.',
+  'chat.waitNote':'{name} hasn’t accepted yet. Answer any questions here so they can decide.',
+  'chat.emptyAsk':'Ask {name} what’s in the package, how it’s packed and where to meet before you decide.',
+  'chat.emptyWait':'Say hello to {name}. They can ask you about the item before accepting.'
+});
+Object.assign(window.JEBENA_I18N.de, {
+  'nav.messages':'Nachrichten', 'ib.navAria':'Nachrichten ({n} ungelesen)', 'ib.unread':'{n} ungelesen',
+  'ib.eyebrow':'Deine Chats', 'ib.lead':'Ein Chat beginnt, sobald Absendende Reisende auswählen – so kannst du Fragen stellen, bevor du zusagst.',
+  'ib.none':'Noch keine Chats', 'ib.noneSub':'Ein Chat beginnt, wenn du Reisende für deinen Artikel auswählst oder jemand dich für deine Reise auswählt.',
+  'ib.you':'Du:', 'ib.photo':'📷 Foto', 'ib.noMsgs':'Noch keine Nachrichten', 'ib.askFirst':'Neue Anfrage: Stell Fragen, bevor du entscheidest',
+  'chat.back':'← Nachrichten', 'mt.decideNote':'Du kannst mit {name} chatten, bevor du entscheidest.',
+  'mt.lead':'Alle, mit denen du schickst oder für die du etwas mitnimmst. Sobald ein Match zustande kommt, könnt ihr chatten.',
+  'chat.decideNote':'{name} möchte, dass du {what} mitnimmst. Frag alles, was du wissen musst, und sag dann zu oder ab.',
+  'chat.waitNote':'{name} hat noch nicht zugesagt. Beantworte hier Fragen, damit die Entscheidung leichter fällt.',
+  'chat.emptyAsk':'Frag {name}, was im Paket ist, wie es verpackt ist und wo ihr euch trefft, bevor du entscheidest.',
+  'chat.emptyWait':'Sag {name} Hallo. Vor der Zusage können Fragen zum Artikel gestellt werden.'
+});

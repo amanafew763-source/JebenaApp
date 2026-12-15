@@ -65,7 +65,7 @@
   let user = null;            // Supabase auth user
   let hasPassword = false;    // senders may sign in with an email code only
   let profile = null;         // { full_name, is_admin }
-  let view = 'home';          // home | find | send | trip | account | admin | status | matches | chat
+  let view = 'home';          // home | find | send | trip | account | admin | status | matches | messages | chat
   let statusId = null;        // request shown on the status page
   let pendingStatus = null;   // status page to open after logging in
   let pendingRoute = null;    // #matches or #chat/ID to open after logging in
@@ -80,15 +80,15 @@
   function renderAuthButtons(){
     loginBtn.textContent = t(user ? 'nav.account' : 'nav.login');
     adminLink.hidden = !(profile && profile.is_admin);
-    $('matchesLink').hidden = !user;
-    if(!user) $('matchesBadge').hidden = true;
+    $('matchesLink').hidden = !user; $('messagesLink').hidden = !user;
+    if(!user){ $('matchesBadge').hidden = true; $('messagesBadge').hidden = true; }
   }
   loginBtn.addEventListener('click', ()=>{ setMenu(false); if(user) location.hash = '#account'; else openAuth('code'); });
 
   // ---------- views & simple routing (#account, #r123) ----------
   function setView(v){
     if(v === 'admin' && !(profile && profile.is_admin)) v = 'home';
-    if(['account', 'status', 'matches', 'chat'].includes(v) && !user) v = 'home';
+    if(['account', 'status', 'matches', 'messages', 'chat'].includes(v) && !user) v = 'home';
     if(v !== 'chat' && view === 'chat') leaveChat();
     view = v;
     document.body.classList.toggle('admin-mode', v === 'admin');
@@ -99,9 +99,12 @@
     document.body.classList.toggle('trip-mode', v === 'trip');
     document.body.classList.toggle('matches-mode', v === 'matches');
     document.body.classList.toggle('chat-mode', v === 'chat');
+    document.body.classList.toggle('messages-mode', v === 'messages');
     $('matchesWrap').hidden = v !== 'matches';
+    $('messagesWrap').hidden = v !== 'messages';
     $('chatWrap').hidden = v !== 'chat';
-    $('matchesLink').classList.toggle('active', v === 'matches' || v === 'chat');
+    $('matchesLink').classList.toggle('active', v === 'matches');
+    $('messagesLink').classList.toggle('active', v === 'messages' || v === 'chat');
     $('tripWrap').hidden = v !== 'trip';
     $('findWrap').hidden = v !== 'find';
     $('sendWrap').hidden = v !== 'send';
@@ -109,11 +112,13 @@
     $('accountWrap').hidden = v !== 'account';
     $('statusWrap').hidden = v !== 'status';
     adminLink.classList.toggle('active', v === 'admin');
+    if(v !== 'home') nav.querySelectorAll('a[data-link]').forEach(l => { if(['home','about','items','contact'].includes(l.dataset.link)) l.classList.remove('active'); });
     hideTip();
     if(v !== 'home') window.scrollTo(0, 0);
     if(v === 'admin'){ renderDashboard(); renderAdminChats(); }
     if(v === 'account') renderAccount();
     if(v === 'matches') renderMatches();
+    if(v === 'messages') renderInbox();
     if(user && v !== 'chat') refreshBadge();
     onScroll();
   }
@@ -124,10 +129,11 @@
       if(!sb) return;
       if(!user){ pendingStatus = id; openAuth('code', 'st.needLogin'); return; }
       statusId = id; setView('status'); renderStatus(id);
-    } else if(h === '#matches' || /^#chat\/\d+$/.test(h)){
+    } else if(h === '#matches' || h === '#messages' || /^#chat\/\d+$/.test(h)){
       if(!sb) return;
       if(!user){ pendingRoute = h; openAuth('code', 'mt.needLogin'); return; }
       if(h === '#matches') setView('matches');
+      else if(h === '#messages') setView('messages');
       else { setView('chat'); openChat(Number(h.slice(6))); }
     } else if(h === '#account'){
       if(user) setView('account'); else if(sb) openAuth('code');
@@ -137,13 +143,13 @@
       setView('send'); renderSendPage(readFindHash());
     } else if(h.startsWith('#trip')){
       setView('trip'); openTripPage();
-    } else if(['status', 'account', 'find', 'send', 'trip', 'matches', 'chat'].includes(view)){
+    } else if(['status', 'account', 'find', 'send', 'trip', 'matches', 'messages', 'chat'].includes(view)){
       setView('home');
     }
   }
   window.addEventListener('hashchange', route);
   adminLink.addEventListener('click', e=>{ e.preventDefault(); setMenu(false); setView('admin'); });
-  document.querySelectorAll('a[href^="#"]:not(#adminLink):not([href="#account"]):not([href^="#find"]):not([href^="#send"]):not([href^="#trip"]):not([href="#matches"]):not([href^="#chat"])').forEach(a=>a.addEventListener('click', ()=>{ if(view !== 'home') setView('home'); }));
+  document.querySelectorAll('a[href^="#"]:not(#adminLink):not([href="#account"]):not([href^="#find"]):not([href^="#send"]):not([href^="#trip"]):not([href="#matches"]):not([href="#messages"]):not([href^="#chat"])').forEach(a=>a.addEventListener('click', ()=>{ if(view !== 'home') setView('home'); }));
 
   // ---------- account dialog ----------
   // Senders: email code (no password). Travelers: password account.
@@ -322,7 +328,7 @@
     if(event === 'SIGNED_IN' && pendingStatus && user){ const id = pendingStatus; pendingStatus = null; statusId = id; setView('status'); renderStatus(id); }
     if(!routedOnce){ routedOnce = true; route(); }
     if(view === 'account') user ? renderAccount() : setView('home');
-    if(['status', 'matches', 'chat'].includes(view) && !user) setView('home');
+    if(['status', 'matches', 'messages', 'chat'].includes(view) && !user) setView('home');
     if(view === 'admin') (profile && profile.is_admin) ? renderDashboard() : setView('home');
   }
   if(sb){
@@ -333,7 +339,7 @@
   }
   async function logout(){
     if(sb) await sb.auth.signOut();
-    if(/^#(r\d+|account|matches|chat\/\d+)$/.test(location.hash)) history.replaceState(null, '', location.pathname);
+    if(/^#(r\d+|account|matches|messages|chat\/\d+)$/.test(location.hash)) history.replaceState(null, '', location.pathname);
     setView('home'); window.scrollTo({top:0, behavior: reduce?'auto':'smooth'});
   }
   $('logoutBtn2').addEventListener('click', logout);
@@ -926,9 +932,11 @@
   }
 
   // ---------- active nav link ----------
-  const links = [...nav.querySelectorAll('a[data-link]')];
+  const SECTIONS = ['home','about','items','contact'];
+  const links = [...nav.querySelectorAll('a[data-link]')].filter(l => SECTIONS.includes(l.dataset.link));
   if('IntersectionObserver' in window){
     const io = new IntersectionObserver(entries=>{
+      if(view !== 'home') return;
       entries.forEach(en=>{ if(en.isIntersecting){ links.forEach(l=>l.classList.toggle('active', l.dataset.link===en.target.id)) } });
     }, {rootMargin:'-45% 0px -50% 0px'});
     ['home','about','items','contact'].forEach(id=>io.observe($(id)));
@@ -1163,17 +1171,19 @@
     const { data, error } = await sb.rpc('my_matches', { p_all: !!all });
     return error ? null : (data || []);
   }
-  // The red number next to "My matches": items waiting for your answer + unread messages.
+  // The red numbers in the menu.
   async function refreshBadge(){
-    const link = $('matchesLink'), badge = $('matchesBadge');
-    link.hidden = !user;
-    if(!user){ badge.hidden = true; return; }
+    if(!user) return;
     const rows = await loadMatches(false);
     if(!rows) return;
     myMatches = rows;
-    const n = rows.reduce((a, m) => a + (m.my_role === 'traveler' && m.status === 'proposed' ? 1 : 0) + (m.unread || 0), 0);
-    badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = !n;
-    link.setAttribute('aria-label', n ? t('mt.navAria', {n}) : t('nav.matches'));
+    // My matches: requests waiting for your answer. Messages: unread messages.
+    const set = (link, badge, n, key, ariaKey) => {
+      $(badge).textContent = n > 9 ? '9+' : String(n); $(badge).hidden = !n;
+      $(link).setAttribute('aria-label', n ? t(ariaKey, {n}) : t(key));
+    };
+    set('matchesLink', 'matchesBadge', rows.filter(m => m.my_role === 'traveler' && m.status === 'proposed').length, 'nav.matches', 'mt.navAria');
+    set('messagesLink', 'messagesBadge', rows.reduce((a, m) => a + (m.unread || 0), 0), 'nav.messages', 'ib.navAria');
   }
   function startBadgeTimer(){
     clearInterval(matchesTimer);
@@ -1204,7 +1214,7 @@
       const no = button('st.decline', 'btn-ghost btn-sm');
       twoStep(no, 'st.declineConfirm', async () => { await sb.rpc('respond_match', { p_match_id: m.match_id, p_accept: false }); renderMatches(); });
       acts.append(yes, no);
-      c.appendChild(el('p', 'note', esc(t('mt.decideNote'))));
+      c.appendChild(el('p', 'note', esc(t('mt.decideNote', {name: m.other_first_name}))));
     }
     if(m.can_chat){
       const go = el('a', 'btn btn-primary btn-sm chat-btn'); go.href = '#chat/' + m.match_id;
@@ -1310,7 +1320,7 @@
     if(chatId !== id) return;
     if(!m || !m.can_chat){
       box.innerHTML = `<p class="note chat-empty">${esc(t(m ? 'chat.notYet' : 'chat.notFound'))}</p>`;
-      $('chatForm').hidden = true; $('chatClosed').hidden = true; $('chatAdmin').hidden = true;
+      $('chatForm').hidden = true; $('chatClosed').hidden = true; $('chatAdmin').hidden = true; $('chatDecide').hidden = true;
       if(m) renderChatHead(m);
       return;
     }
@@ -1318,8 +1328,9 @@
     renderChatHead(m);
     const admin = m.my_role === 'admin';
     $('chatAdmin').hidden = !admin;
-    $('chatBack').href = admin ? '#admin' : '#matches';
+    $('chatBack').href = admin ? '#admin' : '#messages';
     $('chatBack').textContent = t(admin ? 'chat.backAdmin' : 'chat.back');
+    renderDecide(m);
     $('chatForm').hidden = admin || !m.chat_open;
     $('chatClosed').hidden = admin || m.chat_open;
     $('chatClosed').textContent = t('chat.closed');
@@ -1332,7 +1343,8 @@
     if(chatId !== id) return;
     box.innerHTML = '';
     if(error){ box.innerHTML = `<p class="status err">${esc(t('acct.loadErr'))}</p>`; return; }
-    if(!data.length) box.innerHTML = `<p class="note chat-empty">${esc(t(admin ? 'chat.emptyAdmin' : 'chat.empty', {name: m.other_first_name}))}</p>`;
+    const emptyKey = admin ? 'chat.emptyAdmin' : m.status !== 'proposed' ? 'chat.empty' : m.my_role === 'traveler' ? 'chat.emptyAsk' : 'chat.emptyWait';
+    if(!data.length) box.innerHTML = `<p class="note chat-empty">${esc(t(emptyKey, {name: m.other_first_name}))}</p>`;
     for(const msg of data) box.appendChild(await messageEl(msg));
     updateTicks(); scrollChat();
     if(!admin){ await sb.rpc('mark_chat_read', { p_match: id }); refreshBadge(); }
@@ -1346,6 +1358,56 @@
     }
     if(!admin && m.chat_open) setTimeout(() => $('chatInput').focus({preventScroll: true}), 50);
   }
+  // Before the traveler says yes: Accept/Decline right above the chat (traveler), or a waiting note (sender).
+  function renderDecide(m){
+    const bar = $('chatDecide'); bar.innerHTML = '';
+    bar.hidden = !(m.status === 'proposed' && m.my_role !== 'admin');
+    if(bar.hidden) return;
+    if(m.my_role === 'sender'){ bar.appendChild(el('p', null, esc(t('chat.waitNote', {name: m.other_first_name})))); return; }
+    bar.appendChild(el('p', null, esc(t('chat.decideNote', {name: m.other_first_name, what: [typeName(m.item_type), fmtKg(m.weight_kg)].join(', ')}))));
+    const acts = el('div', 'actions');
+    const yes = button('st.accept', 'btn-primary btn-sm'), no = button('st.decline', 'btn-ghost btn-sm');
+    const id = m.match_id;
+    yes.addEventListener('click', async () => { yes.disabled = true;
+      const { error } = await sb.rpc('respond_match', { p_match_id: id, p_accept: true });
+      if(error){ yes.disabled = false; $('chatErr').textContent = t('chat.err'); $('chatErr').hidden = false; return; }
+      openChat(id); });
+    twoStep(no, 'st.declineConfirm', async () => { await sb.rpc('respond_match', { p_match_id: id, p_accept: false }); openChat(id); });
+    acts.append(yes, no); bar.appendChild(acts);
+  }
+
+  // Messages: one row per chat, newest activity first.
+  async function renderInbox(){
+    const box = $('inboxBody');
+    box.innerHTML = `<p class="note">${esc(t('find.loading'))}</p>`;
+    const rows = await loadMatches(false);
+    if(rows === null){ box.innerHTML = `<p class="status err">${esc(t('acct.loadErr'))}</p>`; return; }
+    myMatches = rows; refreshBadge();
+    const list = rows.filter(m => m.can_chat)
+      .sort((a, b) => String(b.last_message_at || b.responded_at || b.created_at).localeCompare(String(a.last_message_at || a.responded_at || a.created_at)));
+    box.innerHTML = '';
+    if(!list.length){
+      box.innerHTML = `<div class="find-empty"><h3>${esc(t('ib.none'))}</h3><p class="note">${esc(t('ib.noneSub'))}</p>
+        <div class="actions"><a class="btn btn-primary" href="#home">${esc(t('contact.toTop'))}</a></div></div>`;
+      return;
+    }
+    const ul = el('ul', 'inbox');
+    list.forEach(m => {
+      const li = el('li'), a = el('a', 'inbox-row' + (m.unread ? ' unread' : '')); a.href = '#chat/' + m.match_id;
+      const [stKey, chip] = matchState(m);
+      const last = m.last_message_at
+        ? (m.last_from_me ? t('ib.you') + ' ' : '') + (m.last_body ? m.last_body : m.last_has_photo ? t('ib.photo') : '')
+        : t(m.status === 'proposed' && m.my_role === 'traveler' ? 'ib.askFirst' : 'ib.noMsgs');
+      a.innerHTML = `<span class="tp-avatar" aria-hidden="true">${esc((m.other_first_name || '?').charAt(0).toUpperCase())}</span>
+        <span class="ib-main"><span class="ib-top"><b>${esc(m.other_first_name || '?')}</b><span class="ib-what">${esc(typeName(m.item_type) + ' · ' + matchRoute(m))}</span></span>
+          <span class="ib-last">${esc(last)}</span></span>
+        <span class="ib-side"><span class="ib-time">${esc(m.last_message_at ? fmtTime(m.last_message_at) : '')}</span>
+          ${m.unread ? `<span class="nav-badge" aria-label="${esc(t('ib.unread', {n: m.unread}))}">${m.unread}</span>` : `<span class="chip ${chip}">${esc(t(stKey))}</span>`}</span>`;
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
   // Photo for the next message (shrunk like item photos).
   $('chatFile').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = '';
@@ -1436,7 +1498,7 @@
     // The traveler
     const cm = card('st.traveler');
     if(!m) cm.appendChild(el('p', 'note', esc(t(r.status === 'cancelled' ? 'st.noTraveler' : 'st.lookingForTraveler'))));
-    else if(m.status === 'proposed') cm.appendChild(el('p', 'note', esc(t('st.proposed', {name: m.traveler_first_name, d: fmtDay(m.flight_date)}))));
+    else if(m.status === 'proposed'){ cm.appendChild(el('p', 'note', esc(t('st.proposed', {name: m.traveler_first_name, d: fmtDay(m.flight_date)})))); cm.appendChild(chatButton(m.id, m.traveler_first_name)); }
     else {
       cm.appendChild(kv([['st.name', esc(m.traveler_name || m.traveler_first_name)],
         ['form.flight', esc(fmtDay(m.flight_date))], ['st.rating', esc(ratingText(m.traveler_rating))]]));
@@ -1488,6 +1550,7 @@
       const acts = el('div', 'actions');
       if(it.match_status === 'proposed'){
         body.appendChild(el('p', 'note', esc(t('st.it.decide'))));
+        body.appendChild(chatButton(it.match_id, it.requester_first_name));
         const yes = button('st.accept', 'btn-primary'); yes.addEventListener('click', () => rpcThen(ci, 'respond_match', { p_match_id: it.match_id, p_accept: true }, 'st.acceptedMsg'));
         const no = button('st.decline'); twoStep(no, 'st.declineConfirm', () => rpcThen(ci, 'respond_match', { p_match_id: it.match_id, p_accept: false }, 'st.declinedMsg'));
         acts.append(yes, no);

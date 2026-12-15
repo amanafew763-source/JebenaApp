@@ -859,22 +859,21 @@ returns text language sql stable security definer set search_path = '' as $$
    where m.id = p_match;
 $$;
 
--- Writing is allowed while the match is accepted, and for 14 days after it
--- was completed (delivered) or cancelled after accepting.
+-- Writing is allowed from the moment the sender picks the traveler (so the
+-- traveler can ask questions before accepting), while the match is accepted,
+-- and for 14 days after it was completed (delivered) or cancelled after accepting.
 create function public.chat_open(p_match bigint)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select m.status = 'accepted'
+  select m.status in ('proposed', 'accepted')
       or (m.status = 'completed' and m.completed_at > now() - interval '14 days')
       or (m.status = 'cancelled' and m.responded_at is not null and m.cancelled_at > now() - interval '14 days')
     from public.matches m where m.id = p_match;
 $$;
 
--- Can I read this chat? Its two people (once accepted) and the admin.
+-- Can I read this chat? Its two people and the admin.
 create function public.can_read_chat(p_match bigint)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select public.is_admin()
-      or (public.match_role(p_match) is not null
-          and exists (select 1 from public.matches m where m.id = p_match and m.responded_at is not null and m.status <> 'declined'));
+  select public.is_admin() or public.match_role(p_match) is not null;
 $$;
 
 create table public.messages (
@@ -936,7 +935,8 @@ returns table (match_id bigint, my_role text, status text, created_at timestampt
                item_request_id bigint, trip_request_id bigint, direction public.request_dir, city text, home_city text,
                item_type public.item_type, weight_kg numeric, flight_date date, item_status public.request_status,
                handed_over boolean, chat_open boolean, can_chat boolean,
-               unread integer, last_message_at timestamptz, other_last_read timestamptz)
+               unread integer, last_message_at timestamptz, other_last_read timestamptz,
+               last_body text, last_from_me boolean, last_has_photo boolean)
 language sql stable security definer set search_path = '' as $$
   select m.id,
          case when s.user_id = auth.uid() then 'sender' when t.user_id = auth.uid() then 'traveler' else 'admin' end,
@@ -948,17 +948,21 @@ language sql stable security definer set search_path = '' as $$
          s.id, t.id, s.direction, s.city, s.home_city, s.item_type, s.weight_kg, t.flight_date, s.status,
          m.handed_over_at is not null,
          coalesce(public.chat_open(m.id), false),
-         m.responded_at is not null and m.status <> 'declined',
+         m.status in ('proposed', 'accepted', 'completed') or m.responded_at is not null
+           or exists (select 1 from public.messages x where x.match_id = m.id),
          (select count(*)::int from public.messages x
            where x.match_id = m.id and x.sender_id <> auth.uid()
              and x.created_at > coalesce((select r.last_read_at from public.match_reads r where r.match_id = m.id and r.user_id = auth.uid()), '-infinity'))
            * (case when s.user_id = auth.uid() or t.user_id = auth.uid() then 1 else 0 end),
          (select max(x.created_at) from public.messages x where x.match_id = m.id),
          (select r.last_read_at from public.match_reads r where r.match_id = m.id
-             and r.user_id = case when s.user_id = auth.uid() then t.user_id else s.user_id end)
+             and r.user_id = case when s.user_id = auth.uid() then t.user_id else s.user_id end),
+         lm.body, lm.sender_id = auth.uid(), lm.image_path is not null
     from public.matches m
     join public.requests s on s.id = m.sender_request_id
     join public.requests t on t.id = m.traveler_request_id
+    left join lateral (select left(x.body, 140) as body, x.sender_id, x.image_path from public.messages x
+                        where x.match_id = m.id order by x.created_at desc, x.id desc limit 1) lm on true
    where (s.user_id = auth.uid() or t.user_id = auth.uid() or (p_all and public.is_admin()))
      and (m.status in ('proposed', 'accepted', 'completed') or m.responded_at is not null
           or (m.status in ('declined', 'cancelled') and m.created_at > now() - interval '30 days'))

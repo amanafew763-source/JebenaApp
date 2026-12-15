@@ -78,6 +78,7 @@ Matching: a different city (a Jimma item on an Addis trip) is shown with a yello
 - `2026-11-22-find-traveler.sql`: adds "What will you carry?", the traveler search and picking a traveler. Trips posted before it don't appear in the search until the traveler edits them and ticks what they'll carry.
 - `2026-11-22-alerts.sql`: "Email me when a traveler matches" (run after the find-traveler update).
 - `2026-11-28-chat.sql`: My matches and the chat (run after the alerts update). It also stops showing account phone numbers and emails on the status pages.
+- `2026-12-13-chat-early.sql`: the chat opens as soon as a sender picks a traveler, and the Messages inbox shows the last message (run after the chat update).
 
 The rules (customer rules, prohibited items, customs, what travelers can't carry) live on their own page, `rules.html`, which the site opens in its own window (or a new tab if the browser blocks windows, and on phones). The customs rules themselves are in `assets/rules-data.js`.
 
@@ -94,8 +95,9 @@ Travelers use the "I'm traveling" tab in the same top card, which opens a separa
 
 ## My matches and chat
 
-- **My matches** (in the menu once logged in) lists everyone you send with or carry for. The red number counts matches waiting for your answer plus unread messages.
-- A traveler accepts or declines there. Accepting opens a chat between the two people; before that there is no chat.
+- **Messages** (in the menu once logged in) is the inbox: one row per chat with the last message, newest first. Its red number counts unread messages.
+- **My matches** lists everyone you send with or carry for. Its red number counts requests waiting for your answer.
+- The chat opens as soon as a sender picks a traveler, so the traveler can ask about the item before deciding. Accept and Decline sit right above the chat. Nobody can message someone they aren't matched with.
 - Chats hold text (up to 1,000 characters) and photos (private bucket `chat-images`, shrunk before upload). New messages and "seen" ticks arrive live through Supabase Realtime.
 - Phone numbers and emails of the two account holders are never shown to each other. If someone else hands the item over or picks it up, the traveler still sees that person's phone.
 - A chat stays writable while the match is accepted and for 14 days after delivery or cancellation; after that it is read-only.
