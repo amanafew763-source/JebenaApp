@@ -2031,6 +2031,7 @@
   // ---------- language switch ----------
   function applyLang(){
     applyStatic();
+    howPics.forEach((im, i) => { const src = `assets/img/how-${i+1}${lang === 'de' ? '-de' : ''}.webp`; if(im.getAttribute('src') !== src) im.src = src; });
     if(!sb) $('sysbar').textContent = t('backend.off');
     setMenu(nav.dataset.open === 'true');
     fillHomeSelect($('h-home')); fillHomeSelect(cForm.home);
