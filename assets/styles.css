@@ -744,3 +744,14 @@ body.messages-mode main > :not(#messagesWrap){display:none}
 .chat-decide p{margin:0;flex:1;min-width:220px;font-size:.92rem;color:var(--warn-ink);font-weight:600}
 .chat-decide .actions{display:flex;gap:8px}
 @media (max-width:640px){ .inbox-row{padding:12px 14px;gap:10px} .ib-what{display:none} }
+
+/* ---------- How it works: illustrated steps (replaces the jebena animation) ---------- */
+.how-pics{position:relative;flex:1;min-height:0;margin:14px 14px 0;border-radius:20px;overflow:hidden;background:#fff}
+.how-pics img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;opacity:0;transition:opacity .45s ease}
+.how-pics img.on{opacity:1}
+@media (max-width:860px){
+  .how-visual{height:auto}
+  .how-pics{flex:none;aspect-ratio:442/568;max-height:72vh;margin:10px 10px 0}
+}
+@media (prefers-reduced-motion:reduce){ .how-pics img{transition:none} }
+@media (max-width:860px){ .how-visual{cursor:pointer} }

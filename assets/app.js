@@ -1988,78 +1988,43 @@
     body.appendChild(secActive);
   }
 
-  // ---------- jebena pour (How it works) ----------
-  const jebena = $('jebena'), stream = $('stream'), cupFill = $('cupFill'), crema = $('crema'), steam = $('steam'), dropsG = $('drops');
+  // ---------- How it works: picture for the step being read ----------
   const stepsEl = $('steps'), stepCards = [...stepsEl.querySelectorAll('.step')], howVisual = document.querySelector('.how-visual');
+  const howPics = [...howVisual.querySelectorAll('.how-pics img')];
   const desktopQ = window.matchMedia('(min-width: 861px)');
-  const PIVOT = {x:270, y:366}, TIP = {x:122, y:168}, MAX_TILT = 44, POUR_START = 0.18;
-  const CUP_X = 90, CUP_BOTTOM = 508, CUP_TOP = 456;
-  const drops = [];
-  if(!reduce){
-    for(let i=0;i<4;i++){
-      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
-      c.setAttribute('r', i%2?2.4:3.2); c.setAttribute('opacity','0'); dropsG.appendChild(c); drops.push({el:c, off:i/4});
-    }
-  }
-  let target = 0, current = 0, ticking = false, lastStep = -1;
+  let lastStep = -1;
   const clamp = (v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-  function progress(){
-    const vh = window.innerHeight;
-    if(desktopQ.matches){
-      const r = stepsEl.getBoundingClientRect();
-      return clamp((vh*0.6 - r.top) / Math.max(1, r.height - vh*0.2));
-    }
-    const r = howVisual.getBoundingClientRect();
-    return clamp((vh*0.95 - r.top) / (vh*0.75));
-  }
   function setStepCaption(act){
     $('howStepLabel').textContent = t('step.label', {n: act+1});
     $('howStepName').textContent = '· ' + t('step' + (act+1) + '.short');
   }
+  function showStep(act){
+    $('howMeter').style.width = ((act+1)/3*100).toFixed(1) + '%';
+    if(act === lastStep) return;
+    lastStep = act;
+    stepCards.forEach((s,i)=>s.classList.toggle('on', i===act));
+    howPics.forEach((im,i)=>im.classList.toggle('on', i===act));
+    setStepCaption(act);
+  }
+  // Desktop: the picture is pinned beside the steps and follows the one being read.
   function onScroll(){
     topbar.classList.toggle('scrolled', window.scrollY > 8);
-    target = progress();
+    if(view !== 'home' || !desktopQ.matches) return;
     const vh = window.innerHeight; let act = 0;
     stepCards.forEach((s,i)=>{ if(s.getBoundingClientRect().top < vh*0.55) act = i; });
-    if(act !== lastStep){
-      lastStep = act;
-      stepCards.forEach((s,i)=>s.classList.toggle('on', i===act));
-      setStepCaption(act);
-    }
-    if(!ticking){ ticking = true; requestAnimationFrame(frame); }
+    showStep(act);
   }
-  function frame(ts){
-    current += (target - current) * (reduce ? 1 : 0.14);
-    if(Math.abs(target-current) < 0.0005) current = target;
-    const p = current;
-    const angle = -MAX_TILT * (p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2);
-    jebena.setAttribute('transform', `rotate(${angle.toFixed(2)} ${PIVOT.x} ${PIVOT.y})`);
-    const r = angle*Math.PI/180, dx = TIP.x-PIVOT.x, dy = TIP.y-PIVOT.y;
-    const tip = { x: PIVOT.x + dx*Math.cos(r) - dy*Math.sin(r), y: PIVOT.y + dx*Math.sin(r) + dy*Math.cos(r) };
-    const fill = clamp((p - POUR_START - 0.04) / (0.96 - POUR_START));
-    const surface = CUP_BOTTOM - fill*(CUP_BOTTOM - CUP_TOP - 4);
-    cupFill.setAttribute('y', surface.toFixed(1));
-    crema.setAttribute('y', (surface-2).toFixed(1));
-    crema.setAttribute('opacity', fill>0.02 ? '1':'0');
-    steam.classList.toggle('on', fill > 0.25);
-    $('howMeter').style.width = (fill*100).toFixed(1) + '%';
-    const pourAmt = clamp((p - POUR_START)/0.06);
-    const endY = Math.max(surface, tip.y + 20);
-    stream.setAttribute('d', `M${tip.x.toFixed(1)} ${tip.y.toFixed(1)} C${(tip.x-14).toFixed(1)} ${(tip.y+18).toFixed(1)} ${(CUP_X-4).toFixed(1)} ${(endY-60).toFixed(1)} ${CUP_X} ${endY.toFixed(1)}`);
-    const amt = fill >= 1 ? Math.max(0, 1 - (p-0.96)*30) : pourAmt;
-    stream.setAttribute('stroke-dashoffset', (1-amt).toFixed(3));
-    stream.setAttribute('stroke-width', (3 + 4*amt).toFixed(1));
-    const now = (ts||0)/1000;
-    drops.forEach((dr,i)=>{
-      if(amt < 0.6){ dr.el.setAttribute('opacity','0'); return; }
-      const k = (now*0.9 + dr.off) % 1, mid = (tip.y + endY)/2;
-      dr.el.setAttribute('cx', (CUP_X + (i%2? 7 : -7) - k*2).toFixed(1));
-      dr.el.setAttribute('cy', (mid + k*(endY - mid)).toFixed(1));
-      dr.el.setAttribute('opacity', (0.8*(1-k)).toFixed(2));
-    });
-    const visible = view === 'home';
-    if(visible && (current !== target || (amt >= 0.6 && drops.length))) requestAnimationFrame(frame); else ticking = false;
+  // Phone: the picture sits above the steps, so it turns over by itself while in view (tap to skip ahead).
+  let howTimer = null, howSeen = false;
+  const howTick = () => showStep((Math.max(0, lastStep) + 1) % 3);
+  function howAuto(){
+    clearInterval(howTimer); howTimer = null;
+    if(!desktopQ.matches && howSeen && !reduce && view === 'home') howTimer = setInterval(howTick, 3500);
   }
+  if('IntersectionObserver' in window) new IntersectionObserver(es => { howSeen = es[0].isIntersecting; howAuto(); }, {threshold: .5}).observe(howVisual);
+  howVisual.addEventListener('click', () => { if(!desktopQ.matches){ howTick(); howAuto(); } });
+  desktopQ.addEventListener('change', () => { howAuto(); onScroll(); });
+  showStep(0);
   window.addEventListener('scroll', onScroll, {passive:true});
   window.addEventListener('resize', onScroll);
 
