@@ -1,4 +1,4 @@
-// EthioCarry — front-end application.
+// Kilo — front-end application.
 // Talks directly to Supabase; all access rules live in supabase/schema.sql.
 (function(){
   'use strict';
@@ -1846,7 +1846,7 @@
     const lines = [cols.join(',')].concat(filteredRows(lastD.orderRows).map(r => [r.id, new Date(r.at).toISOString(), r.role === 'Traveler' ? 'trip' : 'item',
       r.dir === 'from' ? 'from' : 'to', r.home, r.city, r.status, r.name, r.email, r.phone, r.itemType, r.weight, r.ready, r.needed, r.flight, r.space, r.fee, r.message].map(cell).join(',')));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `ethiocarry-requests-${todayISO()}.csv`;
+    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `kilo-requests-${todayISO()}.csv`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
 

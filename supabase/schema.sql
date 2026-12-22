@@ -1,5 +1,5 @@
 -- =====================================================================
--- EthioCarry — database schema for Supabase (PostgreSQL)
+-- Kilo — database schema for Supabase (PostgreSQL)
 --
 -- Run this once on a fresh project: SQL Editor → New query → paste this
 -- whole file → Run.

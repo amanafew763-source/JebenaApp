@@ -1,5 +1,5 @@
 -- =====================================================================
--- EthioCarry — update of 28 Nov 2026: chat
+-- Kilo — update of 28 Nov 2026: chat
 --
 -- Run this ONCE (SQL Editor → New query → paste → Run). Safe to run again.
 -- Fresh projects don't need it: schema.sql already has it.

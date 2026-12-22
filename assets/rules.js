@@ -1,4 +1,4 @@
-// EthioCarry — the rules page (rules.html), opened in its own tab.
+// Kilo — the rules page (rules.html), opened in its own tab.
 (function(){
   'use strict';
   const I18N = window.JEBENA_I18N, RULES = window.JEBENA_RULES;

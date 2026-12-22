@@ -1,4 +1,4 @@
--- EthioCarry update, 13 Dec 2026: the chat opens as soon as the sender picks
+-- Kilo update, 13 Dec 2026: the chat opens as soon as the sender picks
 -- a traveler, so the traveler can ask questions before accepting.
 -- Run once in Supabase → SQL Editor, after 2026-11-28-chat.sql. Safe to run again.
 
